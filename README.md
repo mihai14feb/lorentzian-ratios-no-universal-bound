@@ -5,7 +5,10 @@ that they do not know ([arXiv 2510.25030v3](https://arxiv.org/abs/2510.25030v3),
 ratios and explicit matrices whose values grow without limit. More precisely, for every θ < 1 and every large r, some ratio takes a
 value of at least (log r)^θ at a matrix of rank r.
 
-**Proof:** [PROOF.md](PROOF.md). **Lean 4:** [Main.lean](lean/LorentzianRatios/Main.lean),
+**Paper:** [Normalized bounded ratios of Lorentzian matrices have no universal
+bound](paper/lorentzian-ratios-no-universal-bound.pdf) (5 pages, Typst source in `paper/src/`). The same proof in Markdown:
+[PROOF.md](PROOF.md).
+**Lean 4:** [Main.lean](lean/LorentzianRatios/Main.lean),
 [Growth.lean](lean/LorentzianRatios/Growth.lean), and the statements with Mathlib notions only in
 [Statement.lean](lean/LorentzianRatios/Statement.lean).
 
@@ -31,7 +34,7 @@ theorem rank_growth {θ : ℝ} (hθ : θ < 1) :
       ∃ p ∈ posLorentzianSet n, (∀ i, p i i = 1) ∧ p.rank = r ∧ Real.log r ^ θ ≤ reducedMonomial p α
 ```
 
-| Statement | PROOF.md | Lean 4 |
+| Statement | Paper | Lean 4 |
 | --- | --- | --- |
 | No universal constant | Corollary 2 | `no_universal_constant` |
 | The same with Mathlib notions only | Corollary 2 | `exists_unbounded` |
@@ -39,11 +42,11 @@ theorem rank_growth {θ : ℝ} (hθ : θ < 1) :
 | The same with Mathlib notions only | Theorem 3 | `exists_rank_growth` |
 | Lower bound with the parameters k, ε, m, N | Theorem 1 | `general_lower_bound` |
 | log ∏ p_ij^α_ij ≥ (2/5)(½ log(1+k) − log 2 − 1), if this is ≥ 0, for k = 2^j, n = K + 2^(Kk²), K = 2^(4k+1) | Corollary 2 | `explicit_lower_bound` |
-| The rank of the matrix is N + 1 | Section 1 | `rank_P` |
-| Bonami's inequality for the noise operator on the cube | Section 3 | `bonami` |
-| Small sets | Section 3 | `small_set` |
-| The weights are nonpositive on every cut | Section 3 | `W_cut_nonpos` |
-| Value on the logarithm of the matrix | Section 4 | `value_lower` |
+| The rank of the matrix is N + 1 | Lemma 4 | `rank_P` |
+| Bonami's inequality for the noise operator on the cube | Lemma 5 | `bonami` |
+| Small sets | Lemma 6 | `small_set` |
+| The weights are nonpositive on every cut | Proposition 7 | `W_cut_nonpos` |
+| Value on the logarithm of the matrix | Lemma 8 | `value_lower` |
 
 The constant 2 (Conjecture 1.10 of the paper) was already known to fail, by the counterexamples of
 [Zhou](https://doi.org/10.5281/zenodo.22030975) and [Baldi and Kummer](https://arxiv.org/abs/2609.03934) for n = 7. The question here

@@ -1,0 +1,65 @@
+hhsw:
+  type: article
+  title: Bounded ratios for Lorentzian matrices
+  author: ["Huang, Daoji", "Huh, June", "Soskin, Daniel", "Wang, Botong"]
+  date: 2026
+  serial-number:
+    arxiv: "2510.25030v3"
+  url: https://arxiv.org/abs/2510.25030v3
+zhou:
+  type: article
+  title: A rank-three counterexample to the uniform bound conjecture for bounded ratios of Lorentzian matrices
+  author: Zhou, Qiping
+  date: 2026-08-20
+  url: https://doi.org/10.5281/zenodo.22030975
+bk:
+  type: article
+  title: A note on bounded ratios
+  author: ["Baldi, Lorenzo", "Kummer, Mario"]
+  date: 2026
+  serial-number:
+    arxiv: "2609.03934"
+  url: https://arxiv.org/abs/2609.03934
+vaseghi:
+  type: article
+  title: Sharp constants for bounded ratios of rank-two Lorentzian matrices
+  author: Vaseghi, Sam
+  date: 2026-11-18
+  url: https://doi.org/10.5281/zenodo.24346395
+bonami:
+  type: article
+  title: "Étude des coefficients de Fourier des fonctions de $L^p (G)$"
+  author: Bonami, Aline
+  date: 1970
+  page-range: 335-402
+  parent:
+    type: periodical
+    title: Annales de l'Institut Fourier
+    volume: 20
+    issue: 2
+odonnell:
+  type: book
+  title: Analysis of Boolean Functions
+  author: O'Donnell, Ryan
+  date: 2014
+  publisher: Cambridge University Press
+formal:
+  type: web
+  title: "formal-papers-2025, commit 2b76ada"
+  author: Google DeepMind
+  date: 2026
+  url: https://github.com/google-deepmind/formal-papers-2025
+tang:
+  type: article
+  title: Sharp optimal bounding constants of bounded ratios for Lorentzian matrices
+  author: ["Tang, Hao", "Wang, Larry X. W."]
+  date: 2026
+  serial-number:
+    arxiv: "2612.38194"
+  url: https://arxiv.org/abs/2612.38194
+jung:
+  type: article
+  title: "Circulant supremum for the clique-web bounded ratio $C W_7^1$ and independent rank-two hypermetric proofs"
+  author: Jung, Henry Chan
+  date: 2026-12-25
+  url: https://doi.org/10.5281/zenodo.25609168
