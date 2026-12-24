@@ -1,4 +1,4 @@
-import LorentzianRatios.Witness
+import LorentzianRatios.Rank
 import Papers.arxiv_2510_25030.HyperbolicCutCone
 import Mathlib.Analysis.Complex.ExponentialBounds
 
@@ -119,6 +119,10 @@ lemma mem_posLorentzian (p : ι → ι → ℝ) (hp : ∀ i j, p i j = p j i) (h
   rw [← e.sum_comp (fun j ↦ x (e.symm (e i)) * x (e.symm j) * p (e i) j)]
   exact sum_congr rfl fun j _ ↦ by simp; ring
 
+lemma rank_transfer (p : ι → ι → ℝ) :
+    (Matrix.of fun i j ↦ p (e i) (e j) : Matrix (Fin n) (Fin n) ℝ).rank = (Matrix.of p).rank :=
+  Matrix.rank_submatrix (Matrix.of p) e e
+
 end Transfer
 
 /-! ### Normalization -/
@@ -126,19 +130,19 @@ end Transfer
 variable {m N : ℕ}
 
 /-- Minus the sum of the weights over pairs of different indices. -/
-noncomputable def Dn (m N : ℕ) (r K : ℝ) : ℝ := ∑ i, W m N r K i i - ∑ i, ∑ j, W m N r K i j
+noncomputable def Dn (m N : ℕ) (c r K : ℝ) : ℝ := ∑ i, W m N c r K i i - ∑ i, ∑ j, W m N c r K i j
 
-lemma Dn_bounds {r K : ℝ} (h0 : 0 ≤ r) (h1 : r ≤ 1) (hK : 2 ≤ K) (hm : (m : ℝ) = K) (hN : 1 + K ≤ 2 ^ N) :
-    0 < Dn m N r K ∧ Dn m N r K ≤ 5 / 2 := by
-  have hm' : (m : ℝ) ≠ 0 := by rw [hm]; positivity
+lemma Dn_bounds {c r K : ℝ} (hc : 0 ≤ c) (h0 : 0 ≤ r) (h1 : r ≤ 1) (hK : 2 ≤ K) (hm : 0 < m) :
+    1 - c ≤ Dn m N c r K ∧ Dn m N c r K ≤ 2 - c + K / (2 * m) + (c + K / 2) / 2 ^ N := by
+  have hm' : (0 : ℝ) < m := by exact_mod_cast hm
   have h2 : (0 : ℝ) < 2 ^ N := by positivity
-  have hall : ∑ i, ∑ j, W m N r K i j = -(3 / 2) := by
+  have hall : ∑ i, ∑ j, W m N c r K i j = c - 2 := by
     simp only [Fintype.sum_sum_type, W, sum_sub_distrib, sum_add_distrib, sum_const, card_univ, nsmul_eq_mul,
       card_cube, Fintype.card_fin, ← sum_div, sum_w]
     field_simp
     ring
-  have hdiag : ∑ i, W m N r K i i =
-      (K / 2 - 1) / m + (1 / 2 + K / 2) / 2 ^ N - (∑ x : Cube N, w r x x) / 2 ^ N := by
+  have hdiag : ∑ i, W m N c r K i i =
+      (K / 2 - 1) / m + (c + K / 2) / 2 ^ N - (∑ x : Cube N, w r x x) / 2 ^ N := by
     simp only [Fintype.sum_sum_type, W, sum_sub_distrib, sum_const, card_univ, nsmul_eq_mul,
       card_cube, Fintype.card_fin, ← sum_div]
     field_simp
@@ -151,12 +155,10 @@ lemma Dn_bounds {r K : ℝ} (h0 : 0 ≤ r) (h1 : r ≤ 1) (hK : 2 ≤ K) (hm : (
           rw [← sum_w r x]
           exact single_le_sum (f := fun y ↦ w r x y) (fun y _ ↦ w_nonneg h0 h1 x y) (mem_univ x)
       _ = 2 ^ N := by rw [sum_const, card_univ, nsmul_eq_mul, card_cube, mul_one]
-  have ha0 : 0 ≤ (K / 2 - 1) / m := div_nonneg (by linarith) (by rw [hm]; linarith)
-  have ha1 : (K / 2 - 1) / m ≤ 1 / 2 := by
-    rw [hm, div_le_iff₀ (by linarith)]; linarith
-  have hb0 : 0 ≤ (1 / 2 + K / 2) / 2 ^ N := div_nonneg (by linarith) h2.le
-  have hb1 : (1 / 2 + K / 2) / 2 ^ N ≤ 1 / 2 := by
-    rw [div_le_iff₀ h2]; linarith
+  have ha0 : 0 ≤ (K / 2 - 1) / m := div_nonneg (by linarith) hm'.le
+  have ha1 : (K / 2 - 1) / m ≤ K / (2 * m) := by
+    rw [← div_div]; exact div_le_div_of_nonneg_right (by linarith) hm'.le
+  have hb0 : 0 ≤ (c + K / 2) / 2 ^ N := div_nonneg (by linarith) h2.le
   rw [Dn, hall, hdiag]
   constructor <;> linarith
 
@@ -172,71 +174,101 @@ lemma exp_bound {k : ℕ} (hk : 0 < k) : 3 * ((1 - 1 / (k : ℝ)) ^ k) ^ 2 ≤ 1
 
 /-! ### The main results -/
 
-/-- **Explicit lower bound.** For `k = 2 ^ j ≥ 2` there are a normalized reduced bounded ratio `α` on Lorentzian matrices of order
-`n = K + 2 ^ (K k²)`, `K = 2 ^ (4k + 1)`, and a Lorentzian matrix `p` with positive entries and unit diagonal, such that
-`log p^α ≥ (2/5) (log (1 + k) / 2 - log 2 - 1)`, provided that the right side is nonnegative. -/
-theorem explicit_lower_bound (j : ℕ) (hj : 1 ≤ j)
+/-- **General lower bound.** For `k = 2 ^ j`, `0 < ε ≤ 1/2`, `K = (1/ε) ^ (4k + 1)` and any `m, N ≥ 1` there are a normalized
+reduced bounded ratio `α` on Lorentzian matrices of order `m + 2 ^ N` and a Lorentzian matrix `p` with positive entries, unit
+diagonal and rank `N + 1` for which `log p^α` is at least the quotient below, provided that its numerator is nonnegative. -/
+theorem general_lower_bound (j : ℕ) {m N : ℕ} (hm : 0 < m) (hN : 0 < N) {ε K : ℝ} (hε0 : 0 < ε) (hε1 : ε ≤ 1 / 2)
+    (hK : K = (1 / ε) ^ (4 * 2 ^ j + 1))
+    (hpos : 0 ≤ (1 - ε) * Real.log (1 + (2 : ℝ) ^ j) - Real.log 2 - (1 - ε + K / 2) * (((2 : ℝ) ^ j) ^ 2 / N)) :
+    ∃ α : StrictUpperIndex (m + 2 ^ N) → ℝ, IsNormalizedReducedRatio α ∧
+      ∃ p ∈ posLorentzianSet (m + 2 ^ N), (∀ i, p i i = 1) ∧ p.rank = N + 1 ∧
+        ((1 - ε) * Real.log (1 + (2 : ℝ) ^ j) - Real.log 2 - (1 - ε + K / 2) * (((2 : ℝ) ^ j) ^ 2 / N)) /
+          (1 + ε + K / (2 * m) + (1 - ε + K / 2) / 2 ^ N) ≤ Real.log (reducedMonomial p α) := by
+  have hkR : (((2 ^ j : ℕ)) : ℝ) = 2 ^ j := by push_cast; rfl
+  set k : ℝ := (2 : ℝ) ^ j with hk
+  have hk1 : 1 ≤ k := one_le_pow₀ (by norm_num)
+  have hk0 : 0 ≤ k := by linarith
+  have hε2 : 2 ≤ 1 / ε := by rw [le_div_iff₀ hε0]; linarith
+  have hK2 : 2 ≤ K := by
+    rw [hK]
+    calc (2 : ℝ) ≤ 1 / ε := hε2
+      _ = (1 / ε) ^ 1 := (pow_one _).symm
+      _ ≤ (1 / ε) ^ (4 * 2 ^ j + 1) := pow_le_pow_right₀ (by linarith) (by omega)
+  set r : ℝ := 1 - 1 / k with hr
+  have hr0 : 0 ≤ r := sub_nonneg.2 (by rw [div_le_one (by linarith)]; exact hk1)
+  have hr1 : r ≤ 1 := by
+    have : 0 ≤ 1 / k := by positivity
+    linarith
+  have hkr : k * (1 - r) = 1 := by rw [hr]; field_simp; ring
+  have hexp : 3 * (r ^ (2 ^ j)) ^ 2 ≤ 1 := by
+    have := exp_bound (k := 2 ^ j) (by positivity)
+    rwa [hkR] at this
+  -- the bijection between the two index sets
+  have hcard : Fintype.card (Fin m ⊕ Cube N) = m + 2 ^ N := by simp
+  let e : Fin (m + 2 ^ N) ≃ Fin m ⊕ Cube N := (Fintype.equivFinOfCardEq hcard).symm
+  obtain ⟨hD0, hD1⟩ := Dn_bounds (m := m) (N := N) (c := 1 - ε) (by linarith) hr0 hr1 hK2 hm
+  set D := Dn m N (1 - ε) r K with hD
+  have hDpos : 0 < D := by linarith
+  have hsymm := W_symm (m := m) (N := N) (1 - ε) r K
+  have hP0 : ∀ i i' : Fin m ⊕ Cube N, 0 < P m N k i i' := fun i i' ↦
+    lt_of_lt_of_le one_pos (one_le_P hk0 hN i i')
+  refine ⟨ratio e (W m N (1 - ε) r K) D, ⟨?_, ?_⟩, Matrix.of fun i i' ↦ P m N k (e i) (e i'), ?_, ?_, ?_, ?_⟩
+  · rw [reducedBoundedRatios_posLorentzian_eq_dualCutCone]
+    refine ratio_mem_dualCutCone e D hsymm hDpos fun s hs ↦ ?_
+    rw [hK]
+    exact W_cut_nonpos hm hr0 hr1 hε0 (by linarith) j hexp s hs
+  · exact sum_ratio e D hsymm hDpos.ne' (by rw [hD, Dn]; ring)
+  · exact mem_posLorentzian e _ (P_symm _) hP0 (tc k) (P_form_nonpos hk0)
+  · exact fun i ↦ P_self hk0 hN _
+  · rw [rank_transfer e (P m N k)]
+    exact rank_P hm hN (by linarith)
+  · rw [log_reducedMonomial e D hsymm _ (P_symm _) (P_self hk0 hN) hP0]
+    have hv := value_lower (m := m) (N := N) hm hN (c := 1 - ε) (by linarith) hk0 hr0 hr1 hkr (by linarith : 0 ≤ K)
+    calc _ ≤ ((1 - ε) * Real.log (1 + k) - Real.log 2 - (1 - ε + K / 2) * (k ^ 2 / N)) / D :=
+          div_le_div_of_nonneg_left hpos hDpos (by linarith)
+      _ ≤ _ := div_le_div_of_nonneg_right hv hDpos.le
+
+/-- **Explicit lower bound.** For `k = 2 ^ j` there are a normalized reduced bounded ratio `α` on Lorentzian matrices of order
+`n = K + 2 ^ (K k²)`, `K = 2 ^ (4k + 1)`, and a Lorentzian matrix `p` with positive entries, unit diagonal and rank `K k² + 1`, such
+that `log p^α ≥ (2/5) (log (1 + k) / 2 - log 2 - 1)`, provided that the right side is nonnegative. -/
+theorem explicit_lower_bound (j : ℕ)
     (hpos : 0 ≤ Real.log (1 + (2 : ℝ) ^ j) / 2 - Real.log 2 - 1) :
     ∃ α : StrictUpperIndex (2 ^ (4 * 2 ^ j + 1) + 2 ^ (2 ^ (4 * 2 ^ j + 1) * (2 ^ j) ^ 2)) → ℝ,
       IsNormalizedReducedRatio α ∧
       ∃ p ∈ posLorentzianSet (2 ^ (4 * 2 ^ j + 1) + 2 ^ (2 ^ (4 * 2 ^ j + 1) * (2 ^ j) ^ 2)),
-        (∀ i, p i i = 1) ∧
+        (∀ i, p i i = 1) ∧ p.rank = 2 ^ (4 * 2 ^ j + 1) * (2 ^ j) ^ 2 + 1 ∧
         2 / 5 * (Real.log (1 + (2 : ℝ) ^ j) / 2 - Real.log 2 - 1) ≤ Real.log (reducedMonomial p α) := by
-  set k : ℕ := 2 ^ j with hk
-  set m : ℕ := 2 ^ (4 * k + 1) with hm
-  set N : ℕ := m * k ^ 2 with hN
-  have hk2 : 2 ≤ k := by
-    calc 2 = 2 ^ 1 := rfl
-      _ ≤ 2 ^ j := Nat.pow_le_pow_right (by norm_num) hj
+  set m : ℕ := 2 ^ (4 * 2 ^ j + 1) with hm
+  set N : ℕ := m * (2 ^ j) ^ 2 with hN
   have hm2 : 2 ≤ m := by
     calc 2 = 2 ^ 1 := rfl
-      _ ≤ 2 ^ (4 * k + 1) := Nat.pow_le_pow_right (by norm_num) (by omega)
+      _ ≤ 2 ^ (4 * 2 ^ j + 1) := Nat.pow_le_pow_right (by norm_num) (by omega)
   have hmN : m ≤ N := Nat.le_mul_of_pos_right _ (by positivity)
-  have hN0 : 0 < N := by omega
-  have hkR : ((k : ℕ) : ℝ) = 2 ^ j := by rw [hk]; push_cast; rfl
-  have hk1 : (2 : ℝ) ≤ k := by exact_mod_cast hk2
-  have hKR : ((m : ℕ) : ℝ) = 2 ^ (4 * 2 ^ j + 1) := by rw [hm]; push_cast; rfl
   have hmR : (2 : ℝ) ≤ m := by exact_mod_cast hm2
-  set r : ℝ := 1 - 1 / (k : ℝ) with hr
-  have hr0 : 0 ≤ r := sub_nonneg.2 (by rw [div_le_one (by linarith)]; linarith)
-  have hr1 : r ≤ 1 := by
-    have : 0 ≤ 1 / (k : ℝ) := by positivity
-    linarith
-  have hkr : (k : ℝ) * (1 - r) = 1 := by rw [hr]; field_simp; ring
-  have hk0 : (0 : ℝ) ≤ k := by linarith
-  -- the bijection between the two index sets
-  have hcard : Fintype.card (Fin m ⊕ Cube N) = m + 2 ^ N := by simp
-  let e : Fin (m + 2 ^ N) ≃ Fin m ⊕ Cube N := (Fintype.equivFinOfCardEq hcard).symm
+  have hK : (m : ℝ) = (1 / (1 / 2 : ℝ)) ^ (4 * 2 ^ j + 1) := by rw [hm, one_div_one_div]; push_cast; rfl
+  have hNR : (N : ℝ) = m * ((2 : ℝ) ^ j) ^ 2 := by rw [hN]; push_cast; rfl
   have hNN : 1 + (m : ℝ) ≤ 2 ^ N := by
     have : N < 2 ^ N := Nat.lt_two_pow_self
     exact_mod_cast (by omega : 1 + m ≤ 2 ^ N)
-  obtain ⟨hD0, hD1⟩ := Dn_bounds (m := m) (N := N) hr0 hr1 hmR rfl hNN
-  set D := Dn m N r m with hD
-  have hsymm := W_symm (m := m) (N := N) r (m : ℝ)
-  have hP0 : ∀ i i' : Fin m ⊕ Cube N, 0 < P m N k i i' := fun i i' ↦
-    lt_of_lt_of_le one_pos (one_le_P hk0 hN0 i i')
-  refine ⟨ratio e (W m N r m) D, ⟨?_, ?_⟩, Matrix.of fun i i' ↦ P m N k (e i) (e i'), ?_, ?_, ?_⟩
-  · rw [reducedBoundedRatios_posLorentzian_eq_dualCutCone]
-    refine ratio_mem_dualCutCone e D hsymm hD0 fun s hs ↦ ?_
-    rw [hKR]
-    exact W_cut_nonpos (by omega) hr0 hr1 j (exp_bound (by omega)) s hs
-  · exact sum_ratio e D hsymm hD0.ne' (by rw [hD, Dn]; ring)
-  · exact mem_posLorentzian e _ (P_symm _) hP0 (tc k) (P_form_nonpos hk0)
-  · exact fun i ↦ P_self hk0 hN0 _
-  · rw [log_reducedMonomial e D hsymm _ (P_symm _) (P_self hk0 hN0) hP0]
-    have hv := value_lower (m := m) (N := N) (by omega) hN0 hk0 hr0 hr1 hkr (by linarith : (0 : ℝ) ≤ m)
-    have hquot : (1 + (m : ℝ)) / 2 * ((k : ℝ) ^ 2 / N) ≤ 1 := by
-      have hNR : (N : ℝ) = m * (k : ℝ) ^ 2 := by rw [hN]; push_cast; rfl
-      have hk2' : (0 : ℝ) < (k : ℝ) ^ 2 := by positivity
-      rw [hNR, div_mul_div_comm, div_le_one (by positivity)]
-      nlinarith
-    rw [← hkR] at hpos ⊢
-    rw [le_div_iff₀ hD0]
-    calc 2 / 5 * (Real.log (1 + (k : ℝ)) / 2 - Real.log 2 - 1) * D
-        ≤ 2 / 5 * (Real.log (1 + (k : ℝ)) / 2 - Real.log 2 - 1) * (5 / 2) :=
-          mul_le_mul_of_nonneg_left hD1 (by linarith)
-      _ = Real.log (1 + (k : ℝ)) / 2 - Real.log 2 - 1 := by ring
-      _ ≤ _ := by linarith
+  have hquot : (1 - 1 / 2 + (m : ℝ) / 2) * (((2 : ℝ) ^ j) ^ 2 / N) ≤ 1 := by
+    have hk2 : (0 : ℝ) < ((2 : ℝ) ^ j) ^ 2 := by positivity
+    rw [hNR, ← mul_div_assoc, div_le_one (by positivity)]
+    nlinarith
+  have hV : Real.log (1 + (2 : ℝ) ^ j) / 2 - Real.log 2 - 1 ≤ (1 - 1 / 2) * Real.log (1 + (2 : ℝ) ^ j) - Real.log 2 -
+      (1 - 1 / 2 + (m : ℝ) / 2) * (((2 : ℝ) ^ j) ^ 2 / N) := by linarith
+  obtain ⟨α, hα, p, hp, hp1, hrk, hval⟩ :=
+    general_lower_bound j (m := m) (N := N) (by omega) (by omega) (ε := 1 / 2) (by norm_num) le_rfl hK (hpos.trans hV)
+  refine ⟨α, hα, p, hp, hp1, hrk, le_trans ?_ hval⟩
+  have h1 : (m : ℝ) / (2 * m) = 1 / 2 := by field_simp
+  have h2 : (1 - 1 / 2 + (m : ℝ) / 2) / 2 ^ N ≤ 1 / 2 := by
+    rw [div_le_iff₀ (by positivity)]; linarith
+  have h3 : 0 ≤ (1 - 1 / 2 + (m : ℝ) / 2) / 2 ^ N := by positivity
+  rw [h1, le_div_iff₀ (by linarith)]
+  calc 2 / 5 * (Real.log (1 + (2 : ℝ) ^ j) / 2 - Real.log 2 - 1) * (1 + 1 / 2 + 1 / 2 + (1 - 1 / 2 + (m : ℝ) / 2) / 2 ^ N)
+      ≤ 2 / 5 * (Real.log (1 + (2 : ℝ) ^ j) / 2 - Real.log 2 - 1) * (5 / 2) :=
+        mul_le_mul_of_nonneg_left (by linarith) (by linarith)
+    _ = Real.log (1 + (2 : ℝ) ^ j) / 2 - Real.log 2 - 1 := by ring
+    _ ≤ _ := hV
 
 /-- **Values of normalized reduced bounded ratios are not uniformly bounded.** -/
 theorem exists_value_gt (C : ℝ) :
@@ -249,7 +281,7 @@ theorem exists_value_gt (C : ℝ) :
   have hlog : A ≤ Real.log (1 + (2 : ℝ) ^ (j + 1)) := by
     rw [Real.le_log_iff_exp_le (by positivity)]; linarith
   have hC := abs_nonneg C
-  obtain ⟨α, hα, p, hp, hp1, hval⟩ := explicit_lower_bound (j + 1) (by omega) (by linarith)
+  obtain ⟨α, hα, p, hp, hp1, -, hval⟩ := explicit_lower_bound (j + 1) (by linarith)
   refine ⟨_, α, hα, p, hp, hp1, ?_⟩
   have hpos : 0 < reducedMonomial p α := reducedMonomial_pos (posLorentzianSet_pos _ p hp) α
   have h3 : |C| ≤ Real.log (reducedMonomial p α) := by linarith

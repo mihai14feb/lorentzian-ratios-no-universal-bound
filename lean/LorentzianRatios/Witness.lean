@@ -222,10 +222,10 @@ lemma mean_log_noise {k r : ℝ} (hk : 0 ≤ k) (hN : 0 < N) (h0 : 0 ≤ r) (h1 
     _ = _ := by rw [sum_const, card_univ, nsmul_eq_mul, card_cube]; ring
 
 /-- **The value of the weights on `log P`.** -/
-theorem value_lower (hm : 0 < m) (hN : 0 < N) {k r K : ℝ} (hk : 0 ≤ k) (h0 : 0 ≤ r) (h1 : r ≤ 1)
+theorem value_lower (hm : 0 < m) (hN : 0 < N) {c k r K : ℝ} (hc : 0 ≤ c) (hk : 0 ≤ k) (h0 : 0 ≤ r) (h1 : r ≤ 1)
     (hkr : k * (1 - r) = 1) (hK : 0 ≤ K) :
-    Real.log (1 + k) / 2 - Real.log 2 - (1 + K) / 2 * (k ^ 2 / N) ≤
-      ∑ i, ∑ j, W m N r K i j * Real.log (P m N k i j) := by
+    c * Real.log (1 + k) - Real.log 2 - (c + K / 2) * (k ^ 2 / N) ≤
+      ∑ i, ∑ j, W m N c r K i j * Real.log (P m N k i j) := by
   have hm' : (m : ℝ) ≠ 0 := by positivity
   have h2 : (2 : ℝ) ^ N ≠ 0 := by positivity
   have hu := mean_log_uniform (m := m) hk hN
@@ -233,8 +233,8 @@ theorem value_lower (hm : 0 < m) (hN : 0 < N) {k r K : ℝ} (hk : 0 ≤ k) (h0 :
   have hs : Real.log (Real.sqrt (1 + k)) = Real.log (1 + k) / 2 := Real.log_sqrt (by linarith)
   set U := (∑ x : Cube N, ∑ y : Cube N, Real.log (P m N k (.inr x) (.inr y))) / (2 ^ N * 2 ^ N) with hU
   set V := (∑ x : Cube N, ∑ y : Cube N, w r x y * Real.log (P m N k (.inr x) (.inr y))) / 2 ^ N with hV
-  have e : ∑ i, ∑ j, W m N r K i j * Real.log (P m N k i j) =
-      (1 / 2 + K / 2) * U - V - K / 2 * Real.log (1 + k) := by
+  have e : ∑ i, ∑ j, W m N c r K i j * Real.log (P m N k i j) =
+      (c + K / 2) * U - V - K / 2 * Real.log (1 + k) := by
     simp only [Fintype.sum_sum_type, W, P_inl_inl, P_inl_inr, P_inr_inl, Real.log_one, mul_zero, hs, sum_const_zero,
       sub_mul, sum_sub_distrib, sum_add_distrib, ← mul_sum, sum_const, card_univ, nsmul_eq_mul, card_cube,
       Fintype.card_fin, div_mul_eq_mul_div, ← sum_div]
@@ -242,7 +242,7 @@ theorem value_lower (hm : 0 < m) (hN : 0 < N) {k r K : ℝ} (hk : 0 ≤ k) (h0 :
     field_simp
     ring
   rw [e]
-  have := mul_le_mul_of_nonneg_left hu (by linarith : 0 ≤ 1 / 2 + K / 2)
+  have := mul_le_mul_of_nonneg_left hu (by linarith : 0 ≤ c + K / 2)
   linarith
 
 end LorentzianRatios

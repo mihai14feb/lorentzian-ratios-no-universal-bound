@@ -230,11 +230,11 @@ lemma B_four_le {r : ℝ} (hr : 3 * r ^ 2 ≤ 1) (hF : ∀ x, F x = 0 ∨ F x = 
     _ ≤ (∑ x, F x) ^ 3 * (∑ x, F x) ^ 2 := mul_le_mul_of_nonneg_left s3 (pow_nonneg ha _)
     _ = _ := by ring
 
-/-- **Small sets.** If `k = 2^j`, `0 ≤ r ≤ 1`, `3 (r^k)² ≤ 1` and the indicator `F` has mean at most `2^{-4k}`, then
-`⟨F, T_r F⟩ ≤ |F| / 2`. -/
-theorem small_set {r : ℝ} (h0 : 0 ≤ r) (h1 : r ≤ 1) (j : ℕ) (hr : 3 * (r ^ (2 ^ j)) ^ 2 ≤ 1)
-    (hF : ∀ x, F x = 0 ∨ F x = 1) (hM : 2 ^ (4 * 2 ^ j) * ∑ x, F x ≤ 2 ^ N) :
-    B r F F ≤ (∑ x, F x) / 2 := by
+/-- **Small sets.** If `k = 2^j`, `0 ≤ r ≤ 1`, `3 (r^k)² ≤ 1` and the indicator `F` has mean at most `ε^{4k}`, then
+`⟨F, T_r F⟩ ≤ ε |F|`. -/
+theorem small_set {r ε : ℝ} (h0 : 0 ≤ r) (h1 : r ≤ 1) (hε : 0 ≤ ε) (j : ℕ) (hr : 3 * (r ^ (2 ^ j)) ^ 2 ≤ 1)
+    (hF : ∀ x, F x = 0 ∨ F x = 1) (hM : ∑ x, F x ≤ ε ^ (4 * 2 ^ j) * 2 ^ N) :
+    B r F F ≤ ε * ∑ x, F x := by
   have hF0 : ∀ x, 0 ≤ F x := fun x ↦ by rcases hF x with h | h <;> simp [h]
   have ha : 0 ≤ ∑ x, F x := sum_nonneg fun x _ ↦ hF0 x
   set a := ∑ x, F x with hadef
@@ -262,14 +262,12 @@ theorem small_set {r : ℝ} (h0 : 0 ≤ r) (h1 : r ≤ 1) (j : ℕ) (hr : 3 * (r
         _ ≤ a ^ (4 * k) * a ^ 5 := mul_le_mul_of_nonneg_left p2 (pow_nonneg ha _)
         _ = _ := by ring
     exact le_of_mul_le_mul_left this (by positivity)
-  -- compare with `(a/2)^{4k}`
+  -- compare with `(ε a)^{4k}`
   refine le_of_pow_le_pow_left₀ (n := 4 * k) (by positivity) (by positivity) ?_
-  have p4 : (2 : ℝ) ^ N * B r F F ^ (4 * k) ≤ 2 ^ N * (a / 2) ^ (4 * k) := by
+  have p4 : (2 : ℝ) ^ N * B r F F ^ (4 * k) ≤ 2 ^ N * (ε * a) ^ (4 * k) := by
     refine p3.trans ?_
-    rw [div_pow, ← mul_div_assoc, le_div_iff₀ (by positivity)]
-    calc a ^ (4 * k) * a * 2 ^ (4 * k) = a ^ (4 * k) * (2 ^ (4 * k) * a) := by ring
-      _ ≤ a ^ (4 * k) * 2 ^ N := mul_le_mul_of_nonneg_left hM (pow_nonneg ha _)
-      _ = _ := by ring
+    calc a ^ (4 * k) * a ≤ a ^ (4 * k) * (ε ^ (4 * k) * 2 ^ N) := mul_le_mul_of_nonneg_left hM (pow_nonneg ha _)
+      _ = _ := by rw [mul_pow]; ring
   exact le_of_mul_le_mul_left p4 hN
 
 end LorentzianRatios

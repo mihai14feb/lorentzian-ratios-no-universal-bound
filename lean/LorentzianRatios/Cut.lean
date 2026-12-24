@@ -13,14 +13,14 @@ namespace LorentzianRatios
 
 variable {m N : ℕ}
 
-/-- The weights, with parameters `r` (correlation) and `K`. -/
-noncomputable def W (m N : ℕ) (r K : ℝ) : Fin m ⊕ Cube N → Fin m ⊕ Cube N → ℝ
+/-- The weights, with parameters `c` (first weight), `r` (correlation) and `K`. -/
+noncomputable def W (m N : ℕ) (c r K : ℝ) : Fin m ⊕ Cube N → Fin m ⊕ Cube N → ℝ
   | .inl _, .inl _ => (K / 2 - 1) / (m : ℝ) ^ 2
   | .inl _, .inr _ => -(K / 2) / (m * 2 ^ N)
   | .inr _, .inl _ => -(K / 2) / (m * 2 ^ N)
-  | .inr x, .inr y => (1 / 2 + K / 2) / (2 ^ N * 2 ^ N) - w r x y / 2 ^ N
+  | .inr x, .inr y => (c + K / 2) / (2 ^ N * 2 ^ N) - w r x y / 2 ^ N
 
-lemma W_symm (r K : ℝ) (i j : Fin m ⊕ Cube N) : W m N r K i j = W m N r K j i := by
+lemma W_symm (c r K : ℝ) (i j : Fin m ⊕ Cube N) : W m N c r K i j = W m N c r K j i := by
   rcases i with a | x <;> rcases j with b | y <;> first | rfl | simp only [W, w_comm r x y]
 
 lemma card_cube : (Fintype.card (Cube N) : ℝ) = 2 ^ N := by simp
@@ -68,12 +68,12 @@ lemma energy_compl (r : ℝ) (F : Cube N → ℝ) :
   rw [e0, e1, e2]; ring
 
 /-- The value of the weights on a cut, in terms of the means `M` and `v`. -/
-lemma sum_W_cut (hm : 0 < m) (r K : ℝ) (s : Fin m ⊕ Cube N → ℝ) (hs : ∀ i, s i = 0 ∨ s i = 1) :
-    ∑ i, ∑ j, W m N r K i j * (s i - s j) ^ 2 =
+lemma sum_W_cut (hm : 0 < m) (c r K : ℝ) (s : Fin m ⊕ Cube N → ℝ) (hs : ∀ i, s i = 0 ∨ s i = 1) :
+    ∑ i, ∑ j, W m N c r K i j * (s i - s j) ^ 2 =
       let M := (∑ x, s (.inr x)) / 2 ^ N
       let v := (∑ a, s (.inl a)) / m
       let V := (∑ x, s (.inr x) - B r (fun x ↦ s (.inr x)) (fun x ↦ s (.inr x))) / 2 ^ N
-      (M - M ^ 2) - 2 * V - 2 * (v - v ^ 2) - K * (M - v) ^ 2 := by
+      2 * c * (M - M ^ 2) - 2 * V - 2 * (v - v ^ 2) - K * (M - v) ^ 2 := by
   have hm' : (m : ℝ) ≠ 0 := by positivity
   have h2 : (2 : ℝ) ^ N ≠ 0 := by positivity
   have h1 := sum_sub_sq (fun a ↦ s (.inl a)) (fun a ↦ s (.inl a)) (fun a ↦ hs _) (fun a ↦ hs _)
@@ -91,25 +91,27 @@ lemma sum_W_cut (hm : 0 < m) (r K : ℝ) (s : Fin m ⊕ Cube N → ℝ) (hs : �
   ring
 
 /-- The real inequality behind the cut inequality. -/
-lemma real_ineq {M v V K δ : ℝ} (hM0 : 0 ≤ M) (hM1 : M ≤ 1) (hv0 : 0 ≤ v) (hv1 : v ≤ 1) (hK : 0 < K)
-    (hδ : K * δ = 2) (hV : 0 ≤ V) (h1 : M ≤ δ → M / 2 ≤ V) (h2 : 1 - M ≤ δ → (1 - M) / 2 ≤ V) :
-    (M - M ^ 2) - 2 * V - 2 * (v - v ^ 2) - K * (M - v) ^ 2 ≤ 0 := by
+lemma real_ineq {M v V K δ ε : ℝ} (hM0 : 0 ≤ M) (hM1 : M ≤ 1) (hv0 : 0 ≤ v) (hv1 : v ≤ 1) (hK : 0 < K)
+    (hε0 : 0 < ε) (hε1 : ε ≤ 1) (hδ : K * (ε * δ) = 1) (hV : 0 ≤ V) (h1 : M ≤ δ → (1 - ε) * M ≤ V)
+    (h2 : 1 - M ≤ δ → (1 - ε) * (1 - M) ≤ V) :
+    2 * (1 - ε) * (M - M ^ 2) - 2 * V - 2 * (v - v ^ 2) - K * (M - v) ^ 2 ≤ 0 := by
   have hv : 0 ≤ v - v ^ 2 := by nlinarith
   have hq : 0 ≤ K * (M - v) ^ 2 := by positivity
+  have hε : 0 ≤ 1 - ε := by linarith
   rcases le_or_gt M δ with h | h
-  · have := h1 h; nlinarith [sq_nonneg M]
+  · have := h1 h; nlinarith [mul_nonneg hε (sq_nonneg M)]
   rcases le_or_gt (1 - M) δ with h' | h'
-  · have := h2 h'; nlinarith [sq_nonneg (1 - M)]
+  · have := h2 h'; nlinarith [mul_nonneg hε (sq_nonneg (1 - M))]
   -- middle range
-  have hδ0 : 0 < δ := by
-    by_contra hc; nlinarith [mul_nonneg hK.le (sub_nonneg.2 (not_lt.1 hc))]
   have hmid : δ / 2 ≤ M - M ^ 2 := by
     rcases le_total M (1 / 2) with hh | hh <;> nlinarith
-  -- `|M - v| ≤ (K/2) (M-v)² + δ/4`
-  have hKδ : 2 * |M - v| ≤ K * (M - v) ^ 2 + δ / 2 := by
+  have hmid' : ε * (δ / 2) ≤ ε * (M - M ^ 2) := mul_le_mul_of_nonneg_left hmid hε0.le
+  -- `2 |M - v| ≤ K (M-v)² + ε δ`
+  have hKδ : 2 * |M - v| ≤ K * (M - v) ^ 2 + ε * δ := by
     have hs : |M - v| ^ 2 = (M - v) ^ 2 := sq_abs _
-    have : 0 ≤ K * (|M - v| - δ / 2) ^ 2 := by positivity
-    have e : K * (|M - v| - δ / 2) ^ 2 = K * (M - v) ^ 2 - (K * δ) * |M - v| + (K * δ) * δ / 4 := by
+    have : 0 ≤ K * (|M - v| - ε * δ) ^ 2 := by positivity
+    have e : K * (|M - v| - ε * δ) ^ 2 =
+        K * (M - v) ^ 2 - 2 * (K * (ε * δ)) * |M - v| + (K * (ε * δ)) * (ε * δ) := by
       rw [← hs]; ring
     rw [e, hδ] at this
     linarith
@@ -121,13 +123,15 @@ lemma real_ineq {M v V K δ : ℝ} (hM0 : 0 ≤ M) (hM1 : M ≤ 1) (hv0 : 0 ≤ 
       _ ≤ |M - v| * 1 := by
           refine mul_le_mul_of_nonneg_left (abs_le.2 ⟨by linarith, by linarith⟩) (abs_nonneg _)
       _ = _ := mul_one _
+  have e : 2 * (1 - ε) * (M - M ^ 2) = 2 * (M - M ^ 2) - 2 * (ε * (M - M ^ 2)) := by ring
+  rw [e]
   linarith
 
-/-- **The weights are nonpositive on every cut.** Here `k = 2^j`, `K = 2^(4k+1)` and `3 (r^k)² ≤ 1`. -/
-theorem W_cut_nonpos (hm : 0 < m) {r : ℝ} (h0 : 0 ≤ r) (h1 : r ≤ 1) (j : ℕ)
+/-- **The weights are nonpositive on every cut.** Here `k = 2^j`, `K = (1/ε)^(4k+1)`, `3 (r^k)² ≤ 1` and the first weight is `1 - ε`. -/
+theorem W_cut_nonpos (hm : 0 < m) {r ε : ℝ} (h0 : 0 ≤ r) (h1 : r ≤ 1) (hε0 : 0 < ε) (hε1 : ε ≤ 1) (j : ℕ)
     (hr : 3 * (r ^ (2 ^ j)) ^ 2 ≤ 1) (s : Fin m ⊕ Cube N → ℝ) (hs : ∀ i, s i = 0 ∨ s i = 1) :
-    ∑ i, ∑ j', W m N r (2 ^ (4 * 2 ^ j + 1)) i j' * (s i - s j') ^ 2 ≤ 0 := by
-  rw [sum_W_cut hm r _ s hs]
+    ∑ i, ∑ j', W m N (1 - ε) r ((1 / ε) ^ (4 * 2 ^ j + 1)) i j' * (s i - s j') ^ 2 ≤ 0 := by
+  rw [sum_W_cut hm _ r _ s hs]
   have h2 : (0 : ℝ) < 2 ^ N := by positivity
   have hm' : (0 : ℝ) < m := by exact_mod_cast hm
   have s0 : ∀ i, 0 ≤ s i := fun i ↦ by rcases hs i with h | h <;> simp [h]
@@ -139,8 +143,7 @@ theorem W_cut_nonpos (hm : 0 < m) {r : ℝ} (h0 : 0 ≤ r) (h1 : r ≤ 1) (j : �
   have hcompl : ∑ x, (1 - F x) = 2 ^ N - ∑ x, F x := by
     rw [sum_sub_distrib, sum_const, card_univ, nsmul_eq_mul, card_cube, mul_one]
   have hEn := energy_compl r F
-  have hpow : (0 : ℝ) < 2 ^ (4 * 2 ^ j) := by positivity
-  refine real_ineq (δ := 1 / 2 ^ (4 * 2 ^ j)) ?_ ?_ ?_ ?_ (by positivity) ?_ ?_ ?_ ?_
+  refine real_ineq (δ := ε ^ (4 * 2 ^ j)) ?_ ?_ ?_ ?_ (by positivity) hε0 hε1 ?_ ?_ ?_ ?_
   · exact div_nonneg (sum_nonneg fun x _ ↦ s0 _) h2.le
   · rw [div_le_one h2]
     calc ∑ x, F x ≤ ∑ x : Cube N, (1 : ℝ) := sum_le_sum fun x _ ↦ s1 _
@@ -149,23 +152,23 @@ theorem W_cut_nonpos (hm : 0 < m) {r : ℝ} (h0 : 0 ≤ r) (h1 : r ≤ 1) (j : �
   · rw [div_le_one hm']
     calc ∑ a, s (.inl a) ≤ ∑ a : Fin m, (1 : ℝ) := sum_le_sum fun x _ ↦ s1 _
       _ = m := by simp
-  · rw [pow_succ]; field_simp
+  · rw [← pow_succ', ← mul_pow, one_div_mul_cancel hε0.ne', one_pow]
   · have h := sum_w_sub_sq r hF01
     have : 0 ≤ ∑ x, ∑ y, w r x y * (F x - F y) ^ 2 :=
       sum_nonneg fun x _ ↦ sum_nonneg fun y _ ↦ mul_nonneg (w_nonneg h0 h1 x y) (sq_nonneg _)
     exact div_nonneg (by linarith) h2.le
   · intro h
-    rw [div_le_div_iff₀ h2 hpow, one_mul] at h
-    have := small_set h0 h1 j hr hF01 (by linarith)
-    rw [div_div, mul_comm, ← div_div]
+    rw [div_le_iff₀ h2] at h
+    have := small_set h0 h1 hε0.le j hr hF01 h
+    rw [← mul_div_assoc]
     exact div_le_div_of_nonneg_right (by linarith) h2.le
   · intro h
     have e : 1 - (∑ x, F x) / 2 ^ N = (∑ x, (1 - F x)) / 2 ^ N := by
       rw [hcompl, sub_div, div_self h2.ne']
     rw [e] at h ⊢
-    rw [div_le_div_iff₀ h2 hpow, one_mul] at h
-    have := small_set h0 h1 j hr hG01 (by linarith)
-    rw [div_div, mul_comm, ← div_div, ← hEn]
+    rw [div_le_iff₀ h2] at h
+    have := small_set h0 h1 hε0.le j hr hG01 h
+    rw [← mul_div_assoc, ← hEn]
     exact div_le_div_of_nonneg_right (by linarith) h2.le
 
 end LorentzianRatios
