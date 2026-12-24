@@ -1,0 +1,22 @@
+name = "lorentzian_ratios"
+version = "0.1.0"
+defaultTargets = ["LorentzianRatios"]
+
+[leanOptions]
+autoImplicit = false
+maxSynthPendingDepth = 3
+pp.unicode.fun = true
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4.git"
+rev = "v4.35.0"
+
+[[lean_lib]]
+name = "LorentzianRatios"
+
+# The part of the Google DeepMind formalization of arXiv:2510.25030 that is used here.
+[[lean_lib]]
+name = "Papers"
+roots = ["Papers"]
+globs = ["Papers.arxiv_2510_25030.+"]

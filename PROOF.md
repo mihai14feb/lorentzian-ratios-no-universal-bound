@@ -1,12 +1,13 @@
 # Normalized bounded ratios of Lorentzian matrices have no universal bound
 
-Status: proof on paper, 2026-12-24. Lean 4 formalization in progress, not reviewed by a human expert.
+Status, 2026-12-25: formalized in Lean 4 ([Main.lean](lean/LorentzianRatios/Main.lean)), except for the rank of the matrix and the
+remarks at the end. Not reviewed by a human expert.
 
 **Setting** (Huang–Huh–Soskin–Wang, arXiv 2510.25030). `L_n^+` = symmetric n×n matrices with positive entries and at most one
 positive eigenvalue. By their Theorem B, a reduced bounded ratio is a vector α = (α_ij)_{i<j} with α·δ(S) ≤ 0 for every cut
 vector δ(S). It is normalized if Σα = −1. Let f(α) be the supremum of P^α = Π_{i<j} p_ij^{α_ij} over P ∈ L_n^+ with unit diagonal.
 
-**Theorem.** For every k = 2^j there are an explicit normalized reduced bounded ratio α and an explicit P ∈ L_n^+ with unit
+**Theorem.** For every k = 2^j ≥ 2 there are an explicit normalized reduced bounded ratio α and an explicit P ∈ L_n^+ with unit
 diagonal and rank N + 1, N = 2^{4k+1}k², such that log P^α ≥ (2/5)(½ log(1+k) − log 2 − 1) as soon as the right side is
 positive. In particular no constant bounds f(α) for all n and all normalized reduced bounded ratios α.
 
